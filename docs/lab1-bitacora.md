@@ -13,15 +13,21 @@
 
 | # | Función | Línea | Qué sospechas | Dato de entrada (*source*) | Destino peligroso (*sink*) |
 |---|---|---|---|---|---|
-| 1 |  |  |  |  |  |
-| 2 |  |  |  |  |  |
-| 3 |  |  |  |  |  |
-| 4 |  |  |  |  |  |
-| 5 |  |  |  |  |  |
+| 1 | buscar_reportes_cliente | 42 | Inyeccion SQL por concatenar nombre_cliente directamente en la consulta | Parametro cliente de la URL en servicio.py (nombre_cliente) | cursor.execute(query) |
+| 2 | notificar_cliente | 21-22-62 | Credenciales escritas en el código fuente (y exposición parcial de la clave en un print) | Constantes literales en el código fuente | NOTIFICATION_API_KEY / SMTP_PASSWORD |
+| 3 | cargar_configuracion | 33 | Deserialización YAML insegura al usar yaml.load(..., Loader=yaml.Loader) | Archivo YAML leído en cargar_configuracion(ruta_config) | yaml.load(f, Loader=yaml.Loader) |
+| 4 | convertir_a_pdf | 50-51 | Inyección de comandos en la shell mediante os.system y concatenación de nombre_archivo | Parametro archivo de la URL en servicio.py (nombre_archivo) | os.system(comando) |
+| 5 | hash_password_legacy | 57 | criptográfico débil y sin sal) para contraseñas/datos | Parámetro password en hash_password_legacy(password) | hashlib.md5(password.encode()).hexdigest() |
 
-**Impacto en el negocio:** para cada sospecha, explica en una frase qué
-consecuencia tendría para ReportAudit y sus clientes si fuera real (qué datos,
-qué sistema o qué credencial quedarían expuestos).
+Inyección SQL (buscar_reportes_cliente): Un atacante podría manipular la consulta SQL para leer, modificar o extraer reportes de auditoría de otros clientes almacenados en la base de datos.
+
+Inyección de comandos (convertir_a_pdf): Un nombre de archivo manipulado con caracteres de shell podría ejecutar órdenes arbitrarias del sistema operativo en el servidor donde corre ReportAudit.
+
+YAML inseguro (cargar_configuracion): Si el archivo de configuración pudiera ser manipulado, yaml.Loader permitiría instanciar objetos arbitrarios y comprometer el proceso del servicio.
+
+Hash MD5 (hash_password_legacy): Al ser MD5 un algoritmo débil y rápido de crackear (y sin sal), las contraseñas o hashes generados podrían recuperarse mediante fuerza bruta o tablas precalculadas.
+
+Credenciales en código / log (NOTIFICATION_API_KEY, SMTP_PASSWORD): Cualquiera con acceso al repositorio o a los registros del servicio podría obtener las credenciales y suplantar el envío de notificaciones o correos de clientes.
 
 ---
 
@@ -32,12 +38,12 @@ llegues a la parte correspondiente.
 
 | Hallazgo | Manual (B) | SonarQube for IDE sin conexión (D) | SonarQube for IDE en Connected Mode (E) | SonarQube Cloud (F) | CodeQL (F) | Semgrep (G) | Trivy (K) |
 |---|---|---|---|---|---|---|---|
-| H1 Inyección SQL en `buscar_reportes_cliente` |  |  |  |  |  |  | n/a |
-| H2 Inyección de comandos en `convertir_a_pdf` |  |  |  |  |  |  | n/a |
-| H3 Deserialización YAML insegura en `cargar_configuracion` |  |  |  |  |  |  | n/a |
-| H4 Hash MD5 en `hash_password_legacy` |  |  |  |  |  |  | n/a |
-| H5 Clave de API escrita en el código |  |  |  |  |  |  |  |
-| H6 Contraseña SMTP escrita en el código |  |  |  |  |  |  |  |
+| H1 Inyección SQL en `buscar_reportes_cliente` | ✓ | ✗ | ✓ |  |  |  | n/a |
+| H2 Inyección de comandos en `convertir_a_pdf` | ✓ | ✗ | ✓ |  |  |  | n/a |
+| H3 Deserialización YAML insegura en `cargar_configuracion` | ✓ | ✗ | ✗ |  |  |  | n/a |
+| H4 Hash MD5 en `hash_password_legacy` | ✓ | ✓ | ✗ |  |  |  | n/a |
+| H5 Clave de API escrita en el código | ✓ | ✗ | ✗ |  |  |  |  |
+| H6 Contraseña SMTP escrita en el código | ✓ | ✓ | ✗ |  |  |  |  | 
 
 **Conclusión de la matriz** (Parte K): ¿alguna herramienta lo detectó todo? ¿Qué
 te dice eso sobre depender de una sola herramienta?
