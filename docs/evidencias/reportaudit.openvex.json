@@ -1,0 +1,16 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://github.com/elcorrihuela/reportaudit-lab/vex/2026-001",
+  "author": "elcorrihuela <elcorrihuela@ejemplo.com>",
+  "timestamp": "2026-12-14T10:16:00Z",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": { "name": "GHSA-2g68-c3qc-8985" },
+      "products": [ { "@id": "pkg:pypi/werkzeug@3.0.1" } ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "werkzeug 3.0.1 figura como dependencia transitiva de flask y en app/reporte_auditoria.py no se utiliza su funcionalidad web directamente; conviene revisar el servicio HTTP antes de descartarlo en toda la app."
+    }
+  ]
+}
